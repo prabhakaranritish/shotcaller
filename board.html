@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shotcaller leaderboard</title>
+    <style>
+      body { margin: 0; padding: 5vh 8vw; min-height: 90vh; background: #0e1420; color: #f2f5fa; font: 4vh system-ui, sans-serif; }
+      h1 { margin: 0 0 3vh; font-size: 8vh; }
+      li { display: flex; justify-content: space-between; padding: 1vh 0; border-bottom: 1px solid #2b3750; }
+      ol { list-style: none; margin: 0; padding: 0; }
+      li:first-child { color: #ffc857; font-weight: 700; }
+      li.new { animation: arrive 6s ease-out; }
+      @keyframes arrive { 0%, 60% { background: #ffc857; color: #0e1420; } }
+    </style>
+  </head>
+  <body>
+    <h1>Top shotcallers</h1>
+    <ol id="list"></ol>
+    <script type="module" src="/src/board.ts"></script>
+  </body>
+</html>

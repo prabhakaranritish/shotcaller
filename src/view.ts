@@ -1,11 +1,18 @@
 import { MAP_H, MAP_W } from "./daily";
-import { SMOKE_RADIUS, type Level, type Point } from "./logic";
+import { SMOKE_RADIUS, type Level, type Point, type Rect } from "./logic";
 import { Quality } from "./quality";
 import { savedRunner, type Runner } from "./runners";
 
 const RUNNER_SIZE = 40; // only how big it looks: sentries aim at its centre
 const MAX_PIXELS_WIDE = 1920; // sharper than this costs time nobody can see
-const COLOR = { floor: "#18233a", grid: "#1e2b46", wall: "#3d4d70", wallTop: "#52658f", sentry: "#ff5d5d", runner: "#4de3c1", hint: "#ffc857", barEdge: "#0e1420", barEmpty: "#46536f", text: "#f2f5fa" };
+// One set of map colours for each world.
+const WORLDS = [
+  { floor: "#18233a", grid: "#1e2b46", wall: "#3d4d70", wallTop: "#52658f" },
+  { floor: "#221a3a", grid: "#2a2148", wall: "#4c3f78", wallTop: "#67579c" },
+  { floor: "#14292a", grid: "#1a3435", wall: "#35585a", wallTop: "#487577" },
+  { floor: "#2b2220", grid: "#362b28", wall: "#5f4b45", wallTop: "#7d645c" },
+];
+const COLOR = { floor: "#18233a", sentry: "#ff5d5d", runner: "#4de3c1", hint: "#ffc857", barEdge: "#0e1420", barEmpty: "#46536f", text: "#f2f5fa" };
 
 const area = document.querySelector<HTMLElement>("#area")!;
 const stage = document.querySelector<HTMLElement>("#stage")!;
@@ -111,16 +118,38 @@ export function setRunner(runner: Runner) {
   runnerSprite = makeRunner();
 }
 
+/** Stripes and a dashed edge mean no smoke here. */
+function drawVent(v: Rect) {
+  mapCtx.save();
+  mapCtx.beginPath();
+  mapCtx.rect(v.x, v.y, v.w, v.h);
+  mapCtx.fillStyle = "rgba(242, 245, 250, 0.07)";
+  mapCtx.fill();
+  mapCtx.clip();
+  mapCtx.strokeStyle = "rgba(242, 245, 250, 0.28)";
+  mapCtx.lineWidth = 5;
+  mapCtx.beginPath();
+  for (let x = v.x - v.h; x < v.x + v.w; x += 22) { mapCtx.moveTo(x, v.y + v.h); mapCtx.lineTo(x + v.h, v.y); }
+  mapCtx.stroke();
+  mapCtx.strokeStyle = "rgba(242, 245, 250, 0.75)";
+  mapCtx.lineWidth = 6; // half of it is clipped away
+  mapCtx.setLineDash([12, 8]);
+  mapCtx.strokeRect(v.x, v.y, v.w, v.h);
+  mapCtx.restore();
+}
+
 function drawMap() {
-  mapCtx.fillStyle = COLOR.floor;
+  const colors = WORLDS[level?.world ?? 0];
+  mapCtx.fillStyle = colors.floor;
   mapCtx.fillRect(0, 0, MAP_W, MAP_H);
   if (!level) return;
-  mapCtx.fillStyle = COLOR.grid;
+  mapCtx.fillStyle = colors.grid;
   for (let x = 60; x < MAP_W; x += 60) mapCtx.fillRect(x, 0, 1, MAP_H);
   for (let y = 60; y < MAP_H; y += 60) mapCtx.fillRect(0, y, MAP_W, 1);
+  for (const v of level.vents ?? []) drawVent(v);
   mapCtx.lineWidth = 2;
-  mapCtx.strokeStyle = COLOR.wallTop;
-  mapCtx.fillStyle = COLOR.wall;
+  mapCtx.strokeStyle = colors.wallTop;
+  mapCtx.fillStyle = colors.wall;
   for (const w of level.walls) {
     mapCtx.fillRect(w.x, w.y, w.w, w.h);
     mapCtx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
@@ -140,16 +169,39 @@ function drawMap() {
   mapCtx.stroke();
 }
 
+/** A sentry where it stands now, and the line it walks, if it does. */
+export type Watcher = Point & { walk: [Point, Point] | null };
+
 export type Scene = {
-  sentries: Point[]; // empty while they are hidden
+  sentries: Watcher[]; // empty while they are hidden
   running: boolean; // sentries close their eye while they cannot see the runner
-  seenBy: Point[]; // sentries that can see the runner right now
+  seenBy: Watcher[]; // sentries that can see the runner right now
   smokes: { x: number; y: number; age: number; label: string }[];
   runner: Point;
   health: number | null; // 0 to 1, or null to hide the bar
   aim: Point | null;
+  aimBlocked: boolean; // over a vent, where smoke cannot go
   hints: Point[]; // the best smoke spots, shown after a round
 };
+
+/** The dotted line a sentry walks, with an arrow at the end. */
+function drawWalk(from: Point, to: Point) {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  ctx.strokeStyle = COLOR.sentry;
+  ctx.lineWidth = 4;
+  ctx.setLineDash([4, 9]);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(to.x, to.y);
+    ctx.lineTo(to.x - 18 * Math.cos(angle + side * 0.6), to.y - 18 * Math.sin(angle + side * 0.6));
+  }
+  ctx.stroke();
+}
 
 export function drawScene(scene: Scene) {
   ctx.clearRect(0, 0, MAP_W, MAP_H);
@@ -167,6 +219,8 @@ export function drawScene(scene: Scene) {
     for (const s of scene.seenBy) { ctx.moveTo(s.x, s.y); ctx.lineTo(scene.runner.x, scene.runner.y); }
     ctx.stroke();
   }
+
+  for (const { walk } of scene.sentries) if (walk) drawWalk(...walk);
 
   // Sentries are always diamonds with one eye, and no runner is, so colour is never the only clue.
   if (scene.sentries.length) {
@@ -241,9 +295,11 @@ export function drawScene(scene: Scene) {
   }
 
   if (scene.aim) {
-    ctx.strokeStyle = COLOR.text;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = scene.aimBlocked ? COLOR.sentry : COLOR.text;
+    ctx.lineWidth = scene.aimBlocked ? 5 : 2;
     ctx.beginPath();
+    if (scene.aimBlocked) { ctx.moveTo(scene.aim.x - 34, scene.aim.y - 34); ctx.lineTo(scene.aim.x + 34, scene.aim.y + 34); }
+    ctx.moveTo(scene.aim.x + SMOKE_RADIUS, scene.aim.y);
     ctx.arc(scene.aim.x, scene.aim.y, SMOKE_RADIUS, 0, Math.PI * 2);
     ctx.stroke();
   }

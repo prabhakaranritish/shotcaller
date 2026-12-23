@@ -12,7 +12,7 @@ The hackathon needs at least one JetBrains tool used in development. These are r
 
 1. Open `src/runners.ts`. Each character has a coloured `body` and a dark `detail`, drawn on a 24 x 24 grid.
 2. Copy the `star` line, then give it a new `id`, `name`, `color` and shapes. You can draw the shapes in any SVG editor and paste in the path.
-3. Run **Play the game** and check it on the start screen. If you keep all six others, check that seven fit on a narrow phone.
+3. Run **Play the game** and check it on the start screen. Check that the rows still look tidy on a narrow phone. To make it an unlock, add `stars: 10`.
 
 ## Task 2: Watch the sightline code work
 
@@ -28,7 +28,7 @@ The hackathon needs at least one JetBrains tool used in development. These are r
 
 ## Task 4: Tune the game after watching people play
 
-Change the phase times in `SECONDS` and `SCOUT_SECONDS` near the top of `src/main.ts`, or `SMOKE_RADIUS` in `src/logic.ts`. If you change the smoke size, run the tests again, because it affects every map.
+Change the phase times in `SECONDS` and `SCOUT_SECONDS` near the top of `src/main.ts`, or `SMOKE_RADIUS` in `src/logic.ts`. If you change the smoke size, run the tests again, because it affects every map and level.
 
 ## For the write-up
 

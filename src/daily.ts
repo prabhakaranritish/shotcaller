@@ -1,16 +1,18 @@
-import type { Level, Point } from "./logic";
+import type { Level, Point, Rect } from "./logic";
 
 export const MAP_W = 960, MAP_H = 540;
 
 /** Mirrors a map. Distances and sightlines don't change, so it stays exactly as hard. */
 export function mirror(level: Level, flipX: boolean, flipY: boolean): Level {
   const point = (p: Point) => ({ x: flipX ? MAP_W - p.x : p.x, y: flipY ? MAP_H - p.y : p.y });
+  const rect = (r: Rect) => ({ x: flipX ? MAP_W - r.x - r.w : r.x, y: flipY ? MAP_H - r.y - r.h : r.y, w: r.w, h: r.h });
   return {
-    name: level.name,
-    walls: level.walls.map((w) => ({ x: flipX ? MAP_W - w.x - w.w : w.x, y: flipY ? MAP_H - w.y - w.h : w.y, w: w.w, h: w.h })),
-    sentries: level.sentries.map(point),
+    ...level,
+    walls: level.walls.map(rect),
+    sentries: level.sentries.map((s) => (s.to ? { ...point(s), to: point(s.to) } : point(s))),
     path: level.path.map(point),
     best: level.best.map(point),
+    ...(level.vents && { vents: level.vents.map(rect) }),
   };
 }
 

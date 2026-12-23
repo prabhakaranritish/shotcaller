@@ -22,6 +22,9 @@
 - Built (Claude Code): mirrored maps, a gentler first round, a score for each smoke, sentries that close their eye when blocked, and a daily challenge with sharing
 - What went wrong, and how it was fixed: "Play again" wrapped onto two lines and was cut off on the smallest phone once a second button sat beside it. The buttons are now narrower there
 - Tested: 74 automated tests, and full games on desktop, phone and Safari-engine screens
+- Built later (Claude Code): 24 levels in four worlds with stars, walking sentries, vents and six characters to unlock. A script (`tools/make-levels.mjs`) invented the layouts, solved them and kept the balanced ones
+- What went wrong, and how it was fixed: two generated levels had a smoke that did almost nothing, so they were replaced and the script now rejects those. The level list and star labels didn't fit the smallest phones, so they were made smaller
+- Tested: 198 automated tests, all 24 levels played to three stars, eight screen sizes, offline, and 120 random games in a row
 
 ## (date) - my WebStorm session
 - Built:

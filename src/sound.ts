@@ -54,6 +54,7 @@ function tone(from: number, to: number, seconds: number, volume: number, type: O
 
 export const sound = {
   tick: () => tone(880, 880, 0.06, 0.08),
+  refuse: () => tone(160, 120, 0.15, 0.12, "square"),
   spotted: () => tone(220, 110, 0.18, 0.12, "sawtooth"),
   round: (share: number) => { if (share > 0.5) { tone(523, 523, 0.14, 0.1); tone(784, 784, 0.22, 0.1, "sine", 0.1); } else tone(392, 330, 0.25, 0.1); },
   finish: () => [523, 659, 784, 1047].forEach((note, i) => tone(note, note, 0.25, 0.1, "triangle", i * 0.09)),

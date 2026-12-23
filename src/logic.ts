@@ -1,6 +1,17 @@
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Level = { name: string; walls: Rect[]; sentries: Point[]; path: Point[]; best: Point[] };
+/** A sentry with a "to" walks there in a straight line while the runner runs. */
+export type Sentry = Point & { to?: Point };
+export type Level = {
+  name: string;
+  walls: Rect[];
+  sentries: Sentry[];
+  path: Point[];
+  best: Point[];
+  vents?: Rect[]; // smoke can't be placed here
+  smokes?: number; // three if left out
+  world?: number; // which colours to use
+};
 
 export const SMOKE_RADIUS = 48;
 export const SMOKES = 3;
@@ -34,6 +45,18 @@ export function hitsRect(a: Point, b: Point, r: Rect): boolean {
   return true;
 }
 
+/** Where a sentry stands at moment t of the run, from 0 to 1. */
+export function sentryAt(sentry: Sentry, t: number): Point {
+  if (!sentry.to) return sentry;
+  const k = Math.max(0, Math.min(1, t));
+  return { x: sentry.x + (sentry.to.x - sentry.x) * k, y: sentry.y + (sentry.to.y - sentry.y) * k };
+}
+
+/** Can a smoke be placed here? */
+export function canPlace(p: Point, vents: Rect[] = []): boolean {
+  return !vents.some((v) => p.x >= v.x && p.x <= v.x + v.w && p.y >= v.y && p.y <= v.y + v.h);
+}
+
 export function canSee(from: Point, to: Point, walls: Rect[], smokes: Point[]): boolean {
   return !walls.some((w) => hitsRect(from, to, w))
     && !smokes.some((s) => distanceToSegment(s, from, to) < SMOKE_RADIUS);
@@ -58,7 +81,7 @@ export function exposure(level: Level, smokes: Point[], samples = 60): number {
   let seen = 0;
   for (let i = 0; i <= samples; i++) {
     const runner = pointOnPath(level.path, i / samples);
-    for (const sentry of level.sentries) if (canSee(sentry, runner, level.walls, smokes)) seen++;
+    for (const sentry of level.sentries) if (canSee(sentryAt(sentry, i / samples), runner, level.walls, smokes)) seen++;
   }
   return seen;
 }
@@ -85,7 +108,7 @@ export function healthTimeline(level: Level, smokes: Point[], samples = 60): num
   let seen = 0;
   return Array.from({ length: samples + 1 }, (_, i) => {
     const runner = pointOnPath(level.path, i / samples);
-    for (const sentry of level.sentries) if (canSee(sentry, runner, level.walls, smokes)) seen++;
+    for (const sentry of level.sentries) if (canSee(sentryAt(sentry, i / samples), runner, level.walls, smokes)) seen++;
     return 1 - seen / worst;
   });
 }

@@ -22,6 +22,7 @@
       #game { touch-action: none; cursor: crosshair; }
       #hud { position: relative; z-index: 1; background: #0e1420; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: clamp(44px, 8vh, 84px); padding: 0 16px; font-size: clamp(14px, 2.6vh, 28px); font-variant-numeric: tabular-nums; }
       #round { color: #a9b6cf; }
+      #score { white-space: nowrap; }
       #prompt { color: #ffc857; font-size: 1.25em; text-align: center; }
       #right { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
       #mute { min-height: 44px; padding: 0 10px; border: 0; background: none; color: #a9b6cf; font: inherit; font-size: 0.85em; white-space: nowrap; cursor: pointer; }
@@ -33,7 +34,7 @@
       #pause:focus-visible, #mute:focus-visible { outline: 2px solid #f2f5fa; outline-offset: -4px; }
       #prompt.hurry { animation: pulse 1s infinite; }
       @keyframes pulse { 0% { transform: scale(1.18); } 40%, 100% { transform: scale(1); } }
-      #screen { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.5vh; padding: 24px; text-align: center; background: rgba(14, 20, 32, 0.86); cursor: pointer; touch-action: manipulation; }
+      #screen { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.5vh; padding: 24px; text-align: center; background: rgba(14, 20, 32, 0.86); touch-action: manipulation; }
       #screen[hidden] { display: none; }
       h1 { margin: 0; font-size: clamp(44px, min(13vw, 20vh), 180px); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
       #screen p { margin: 0; font-size: clamp(17px, 3.2vh, 34px); color: #c3cde0; }
@@ -49,22 +50,35 @@
       #picker { margin: 0 -16px; padding: 0; border: 0; cursor: default; }
       #picker[hidden] { display: none; }
       #picker legend { width: 100%; padding: 0 0 8px; font-size: clamp(15px, 2.6vh, 26px); color: #c3cde0; }
-      #choices { display: flex; justify-content: center; gap: 6px; }
+      #choices { display: grid; grid-template-columns: repeat(12, auto); justify-content: center; gap: 6px; }
       #choices label { position: relative; width: clamp(44px, 9vh, 88px); aspect-ratio: 1; padding: 7px; border: 3px solid transparent; border-radius: 8px; background: #18233a; cursor: pointer; }
       #choices label:hover { background: #24324f; }
       #choices label:has(:checked) { border-color: #ffc857; background: #24324f; }
       #choices label:has(:focus-visible) { outline: 3px solid #f2f5fa; outline-offset: 2px; }
       #choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
       #choices svg { display: block; width: 100%; height: 100%; }
-      @media (orientation: portrait) { #choices label { width: 44px; } }
+      #choices .locked, #choices .locked input { cursor: default; }
+      #choices .locked:hover { background: #18233a; }
+      #choices b { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(13px, 2.4vh, 22px); color: #f2f5fa; pointer-events: none; }
+      @media (orientation: portrait) { #choices { grid-template-columns: repeat(6, auto); } #choices label { width: 44px; } #choices b { font-size: 13px; letter-spacing: -0.04em; } }
       @media (min-width: 600px) and (orientation: portrait) { #choices label { width: 72px; } }
-      #screen button { margin-top: 1vh; padding: 0.6em 1.6em; border: 0; border-radius: 6px; background: #ffc857; color: #0e1420; font: inherit; font-size: clamp(20px, 3.8vh, 40px); cursor: pointer; }
-      #screen button { white-space: nowrap; }
-      #screen button:focus-visible { outline: 3px solid #f2f5fa; outline-offset: 4px; }
-      #actions { display: flex; justify-content: center; gap: 12px; }
-      #screen #extra { padding-inline: 1em; background: none; color: #f2f5fa; box-shadow: inset 0 0 0 3px #52658f; }
-      #screen #extra[hidden] { display: none; }
-      #screen #extra:disabled { color: #a9b6cf; cursor: default; }
+      #screen button:focus-visible { outline: 3px solid #f2f5fa; outline-offset: 3px; }
+      #actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 1vh; }
+      #actions button { padding: 0.6em 1em; border: 0; border-radius: 6px; background: none; box-shadow: inset 0 0 0 3px #52658f; color: #f2f5fa; font: inherit; font-size: clamp(20px, 3.8vh, 40px); white-space: nowrap; cursor: pointer; }
+      #actions button:first-child { padding-inline: 1.6em; background: #ffc857; box-shadow: none; color: #0e1420; }
+      #actions button[hidden] { display: none; }
+      #actions button:disabled { color: #a9b6cf; cursor: default; }
+      #levels { display: grid; gap: 1.2vh; }
+      #levels[hidden] { display: none; }
+      #levels section { display: grid; grid-template-columns: 7em repeat(6, clamp(56px, 11vh, 110px)); align-items: center; gap: 8px; }
+      #levels h2 { margin: 0; font-size: clamp(15px, 2.6vh, 26px); text-align: left; }
+      #levels button { height: clamp(48px, 10vh, 100px); padding: 0; border: 0; border-radius: 8px; background: #3d4d70; color: #f2f5fa; font: inherit; font-size: clamp(18px, 3.4vh, 36px); line-height: 1.1; cursor: pointer; }
+      #levels small { display: block; font-size: 0.55em; letter-spacing: 0.05em; color: #ffc857; }
+      #levels [data-world="1"] button { background: #4c3f78; }
+      #levels [data-world="2"] button { background: #35585a; }
+      #levels [data-world="3"] button { background: #5f4b45; }
+      #levels button:hover:enabled { filter: brightness(1.25); }
+      #levels button:disabled { opacity: 0.4; cursor: default; }
       @media (orientation: portrait) {
         #hud { grid-template: "prompt prompt" 36px "round right" 44px / auto 1fr; gap: 0 8px; height: 84px; font-size: 15px; }
         #prompt { grid-area: prompt; font-size: clamp(16px, 5.2vw, 28px); white-space: nowrap; }
@@ -72,10 +86,22 @@
         #right { grid-area: right; gap: 4px; }
         #screen { gap: 14px; padding-bottom: 88px; } /* stays clear of the bottom bar */
         #screen.reading { gap: 12px; }
-        #screen button { padding-inline: 1.1em; }
+        #levels { gap: 12px; }
+        #levels section { grid-template-columns: repeat(6, minmax(42px, 72px)); gap: 5px; }
+        #levels h2 { grid-column: 1 / -1; font-size: 15px; }
+        #levels button { height: clamp(44px, 7.4vh, 64px); font-size: 18px; }
+        #actions { gap: 10px; }
+        #actions button:first-child:not(:nth-last-child(1 of :not([hidden]))) { flex-basis: 100%; }
         #rules { grid-template-columns: 1fr; gap: 16px; max-width: 520px; }
         #rules li { grid-template-columns: 48px 1fr; align-items: center; gap: 16px; text-align: left; }
         #rules svg { width: 48px; }
+      }
+      @media (orientation: portrait) and (max-height: 620px) { /* the smallest phones */
+        #screen, #screen.reading { gap: 8px; padding-block: 8px 88px; }
+        #levels { gap: 5px; }
+        #levels section { gap: 3px 5px; }
+        #choices { gap: 4px; }
+        #actions { gap: 8px; margin-top: 0; }
       }
       @media (max-height: 420px) { /* phones held sideways */
         #screen { gap: 4px; padding: 4px 24px 48px; }
@@ -88,7 +114,12 @@
         #rules strong { font-size: 16px; }
         #rules span { font-size: 14px; }
         #picker legend { padding-bottom: 4px; }
-        #screen button { margin-top: 4px; padding: 0.4em 1.6em; }
+        #choices { gap: 1px; }
+        #choices label { width: 43px; }
+        #actions { margin-top: 4px; }
+        #actions button { padding-block: 0.4em; }
+        #levels { gap: 3px; }
+        #levels button { height: clamp(32px, 11vh, 40px); font-size: 16px; }
       }
       @media (prefers-reduced-motion: reduce) { #prompt.hurry { animation: none; } }
     </style>
@@ -110,7 +141,7 @@
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c9d6ea"/></svg>
-          <div><strong>2. Smoke</strong><span>They vanish. Tap or click to block their view with three smokes.</span></div>
+          <div><strong>2. Smoke</strong><span>They vanish. Tap or click to block their view with your smokes.</span></div>
         </li>
         <li>
           <svg id="rules-runner" viewBox="0 0 24 24" aria-hidden="true"></svg>
@@ -119,13 +150,14 @@
       </ol>
       <p id="line1">Memorise the red sentries. Smoke their view.</p>
       <p id="line2"></p>
-      <p id="shares" hidden></p>
+      <p id="shares"></p>
       <p id="tip"></p>
       <fieldset id="picker">
         <legend>Your runner: <span id="chosen"></span></legend>
         <div id="choices"></div>
       </fieldset>
-      <div id="actions"><button id="play" type="button">Play</button><button id="extra" type="button" hidden>Daily</button></div>
+      <div id="levels" hidden></div>
+      <div id="actions"><button id="play" type="button">Play</button><button id="extra" type="button">Levels</button><button id="menu" type="button">Daily</button></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

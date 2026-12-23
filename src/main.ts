@@ -1,35 +1,27 @@
+import { dailyScore, MAP_H, MAP_W, pickMaps, saveDaily, seeded, shareText, today } from "./daily";
 import { add, callsign, clear, top } from "./leaderboard";
 import { levels } from "./levels";
-import { blockedShare, canSee, healthTimeline, pointOnPath, roundScore, SMOKES, type Point } from "./logic";
+import { blockedShare, canSee, healthTimeline, pointOnPath, roundScore, smokeCredit, SMOKES, type Point } from "./logic";
 import { runners, savedRunner, saveRunner } from "./runners";
 import { isMuted, prepare, sound, toggleMute, unlock } from "./sound";
-import { canvas, drawScene, recordFrame, screenToMap, setLevel, setRunner, shake, toMap, MAP_H, MAP_W } from "./view";
+import { canvas, drawScene, recordFrame, screenToMap, setLevel, setRunner, shake, toMap } from "./view";
 
 type Phase = "title" | "rules" | "scout" | "place" | "run" | "review" | "result";
 const SECONDS: Record<Phase, number> = { title: Infinity, rules: 45, scout: 5, place: 10, run: 3.4, review: 3, result: 15 };
 const RUN_SECONDS = 3; // the runner arrives just before the run phase ends
 const ROUNDS = 3;
+const SCOUT_SECONDS = [6, 5, 4]; // a gentle first round, then less time to memorise
 const COUNT_UP = 0.8;
 const PAUSE_LIMIT = 60; // an abandoned pause goes back to the title, so a booth never gets stuck
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
-  screen: find("screen"), headline: find("headline"), line1: find("line1"), line2: find("line2"), tip: find("tip"), shares: find("shares"), picker: find("picker"), choices: find("choices"), chosen: find("chosen"), rules: find("rules"), rulesRunner: find("rules-runner"), play: find<HTMLButtonElement>("play"),
+  screen: find("screen"), headline: find("headline"), line1: find("line1"), line2: find("line2"), tip: find("tip"), shares: find("shares"), picker: find("picker"), choices: find("choices"), chosen: find("chosen"), rules: find("rules"), rulesRunner: find("rules-runner"), play: find<HTMLButtonElement>("play"), extra: find<HTMLButtonElement>("extra"),
   round: find("round"), prompt: find("prompt"), score: find("score"), mute: find<HTMLButtonElement>("mute"), pause: find<HTMLButtonElement>("pause"),
 };
 
-/** Picks a different set of maps for each game. */
-function pickMaps() {
-  const pool = [...levels];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, ROUNDS);
-}
-
 const newGame = () => ({
-  phase: "title" as Phase, maps: pickMaps(), time: 0, ticked: 0, shares: [] as number[], round: 0, smokes: [] as (Point & { placed: number })[],
+  phase: "title" as Phase, maps: pickMaps(levels, ROUNDS), daily: "", credit: [] as number[], time: 0, ticked: 0, shares: [] as number[], round: 0, smokes: [] as (Point & { placed: number })[],
   score: 0, gained: 0, share: 0, seen: 0, name: "", rank: null as number | null,
   health: [1], paused: false, pausedFor: 0,
 });
@@ -41,6 +33,8 @@ const clock = () => performance.now() / 1000;
 function setText(element: HTMLElement, value: string) {
   if (element.textContent !== value) element.textContent = value;
 }
+
+const phaseSeconds = () => (game.phase === "scout" ? SCOUT_SECONDS[game.round] : SECONDS[game.phase]);
 
 function enter(phase: Phase) {
   game.phase = phase;
@@ -54,6 +48,7 @@ function enter(phase: Phase) {
   else if (phase === "rules") showRules();
   else if (phase === "result") showResult();
   else ui.screen.hidden = true;
+  drawExtra();
   ui.pause.hidden = !playing() || phase === "result";
 }
 
@@ -63,6 +58,7 @@ function setPaused(paused: boolean) {
   game.pausedFor = 0;
   if (paused) {
     ui.picker.hidden = true;
+    ui.extra.hidden = true;
     setText(ui.headline, "Paused");
     setText(ui.line1, "");
     setText(ui.line2, "");
@@ -81,13 +77,41 @@ function drawPause() {
 /** Has a game started? The title and rules come before it. */
 const playing = () => game.phase !== "title" && game.phase !== "rules";
 
+/** The second button starts the daily challenge on the title, and shares it on the result. */
+function drawExtra() {
+  const done = dailyScore(today());
+  ui.extra.hidden = !(game.phase === "title" || (game.phase === "result" && game.daily));
+  ui.extra.disabled = game.phase === "title" && done !== null;
+  setText(ui.extra, game.phase === "result" ? "Share" : done === null ? "Daily" : `Daily: ${done}`);
+}
+
+ui.extra.addEventListener("click", async (event) => {
+  event.stopPropagation(); // the rest of the screen starts a normal game
+  unlock();
+  if (game.phase === "title") {
+    game.daily = today();
+    game.maps = pickMaps(levels, ROUNDS, seeded(game.daily));
+    setLevel(game.maps[0]);
+    enter("rules");
+    return;
+  }
+  const text = shareText(game.daily, game.score, game.shares, location.origin + location.pathname);
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      setText(ui.extra, "Copied");
+    }
+  } catch { /* they closed the share sheet, or copying isn't allowed here */ }
+});
+
 function showRules() {
   ui.picker.hidden = true;
   const { color, body, detail } = savedRunner();
   ui.rulesRunner.innerHTML = `<path fill="${color}" d="${body}"/><path fill="#18233a" d="${detail}"/>`;
-  setText(ui.headline, "How to play");
+  setText(ui.headline, game.daily ? "Daily challenge" : "How to play");
   setText(ui.line1, "");
-  setText(ui.line2, `${ROUNDS} rounds. Block more and place faster to score higher.`);
+  setText(ui.line2, game.daily ? "The same maps for everyone today. You get one try." : `${ROUNDS} rounds. Block more and place faster to score higher.`);
   setText(ui.tip, "");
   setText(ui.play, "Start");
   ui.screen.hidden = false;
@@ -139,6 +163,7 @@ function startRun() {
   // The score is worked out here in one go, so a slow device scores the same as a fast one.
   const left = SECONDS.place - game.time;
   game.share = blockedShare(game.maps[game.round], game.smokes);
+  game.credit = smokeCredit(game.maps[game.round], game.smokes);
   game.health = healthTimeline(game.maps[game.round], game.smokes);
   game.gained = roundScore(game.share, left, SECONDS.place);
   game.score += game.gained;
@@ -156,6 +181,7 @@ function nextPhase() {
   else if (game.phase === "review") {
     sound.finish();
     game.name = callsign();
+    if (game.daily) saveDaily(game.daily, game.score);
     // Someone who walked away scores 0, which would only clutter the board.
     game.rank = game.score > 0 ? add({ name: game.name, score: game.score }) : null;
     enter("result");
@@ -303,20 +329,21 @@ function draw() {
   drawScene({
     // Hidden on the title and while paused too, or waiting there would give free time to memorise them.
     sentries: game.phase === "place" || !playing() || (game.phase === "scout" && game.paused) ? [] : level.sentries,
+    running,
     seenBy,
-    smokes: game.smokes.map((s) => ({ x: s.x, y: s.y, age: now - s.placed })),
+    smokes: game.smokes.map((s, i) => ({ x: s.x, y: s.y, age: now - s.placed, label: game.phase === "review" ? `${Math.round(game.credit[i] * 100)}%` : "" })),
     runner,
     health: !playing() ? null : healthNow(),
     hints: game.phase === "review" ? level.best : [],
     aim: game.phase === "place" ? aim : null,
   });
 
-  const left = Math.max(0, Math.ceil(SECONDS[game.phase] - game.time));
+  const left = Math.max(0, Math.ceil(phaseSeconds() - game.time));
   const smokes = SMOKES - game.smokes.length;
   setText(ui.prompt, !playing() ? ""
     : game.phase === "scout" ? `Memorise the sentries: ${left}`
     : game.phase === "place" ? `Place ${smokes} smoke${smokes === 1 ? "" : "s"}: ${left}`
-    : game.phase === "review" ? "Best spots: where views cross"
+    : game.phase === "review" ? `You blocked ${Math.round(game.share * 100)}%. Gold is best`
     : `${Math.round(game.share * 100)}% blocked, +${game.gained}`);
   const hurry = !game.paused && (game.phase === "scout" || game.phase === "place") && left <= 3;
   ui.prompt.classList.toggle("hurry", hurry);
@@ -344,7 +371,7 @@ function frame(now: number) {
     game.time += seconds;
     moveAim(seconds);
   }
-  if (game.time >= SECONDS[game.phase]) nextPhase();
+  if (game.time >= phaseSeconds()) nextPhase();
   draw();
   if (playing() && game.phase !== "result") recordFrame(ms);
   requestAnimationFrame(frame);

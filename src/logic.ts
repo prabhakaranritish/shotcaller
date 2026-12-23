@@ -69,6 +69,12 @@ export function blockedShare(level: Level, smokes: Point[]): number {
   return before === 0 ? 0 : 1 - exposure(level, smokes) / before;
 }
 
+/** How much each smoke added, in the order they were placed. Together they make up blockedShare. */
+export function smokeCredit(level: Level, smokes: Point[]): number[] {
+  const totals = [0, ...smokes.map((_, i) => blockedShare(level, smokes.slice(0, i + 1)))];
+  return smokes.map((_, i) => totals[i + 1] - totals[i]);
+}
+
 /**
  * The runner's health at each moment of the run, from 1 (full) to 0.
  * It drops whenever a sentry sees the runner, and ends equal to blockedShare,

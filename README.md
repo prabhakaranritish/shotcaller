@@ -23,8 +23,10 @@ Open the address it prints. Add `/board.html` in a second window of the same bro
 
 ## Features
 
-- Six maps, with three picked at random each game
-- The best smoke spots are shown after each round
+- Six maps, each in four mirrored versions, with three picked at random each game
+- Less time to memorise each round: 6, 5, then 4 seconds
+- A daily challenge: the same maps for everyone that day, one try, and a result to share
+- After each round, see how much each smoke blocked and where the best spots were
 - Mouse, touch or keyboard (arrow keys to aim, Enter or Space to place), on wide screens and upright phones (the map turns to fit)
 - Works offline after the first online visit
 - A rules screen before each new player's game. "Play again" skips it

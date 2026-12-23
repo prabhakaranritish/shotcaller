@@ -59,13 +59,20 @@
       @media (orientation: portrait) { #choices label { width: 44px; } }
       @media (min-width: 600px) and (orientation: portrait) { #choices label { width: 72px; } }
       #screen button { margin-top: 1vh; padding: 0.6em 1.6em; border: 0; border-radius: 6px; background: #ffc857; color: #0e1420; font: inherit; font-size: clamp(20px, 3.8vh, 40px); cursor: pointer; }
+      #screen button { white-space: nowrap; }
       #screen button:focus-visible { outline: 3px solid #f2f5fa; outline-offset: 4px; }
+      #actions { display: flex; justify-content: center; gap: 12px; }
+      #screen #extra { padding-inline: 1em; background: none; color: #f2f5fa; box-shadow: inset 0 0 0 3px #52658f; }
+      #screen #extra[hidden] { display: none; }
+      #screen #extra:disabled { color: #a9b6cf; cursor: default; }
       @media (orientation: portrait) {
         #hud { grid-template: "prompt prompt" 36px "round right" 44px / auto 1fr; gap: 0 8px; height: 84px; font-size: 15px; }
         #prompt { grid-area: prompt; font-size: clamp(16px, 5.2vw, 28px); white-space: nowrap; }
         #round { grid-area: round; }
         #right { grid-area: right; gap: 4px; }
-        #screen.reading { gap: 12px; padding-bottom: 88px; }
+        #screen { gap: 14px; padding-bottom: 88px; } /* stays clear of the bottom bar */
+        #screen.reading { gap: 12px; }
+        #screen button { padding-inline: 1.1em; }
         #rules { grid-template-columns: 1fr; gap: 16px; max-width: 520px; }
         #rules li { grid-template-columns: 48px 1fr; align-items: center; gap: 16px; text-align: left; }
         #rules svg { width: 48px; }
@@ -99,7 +106,7 @@
       <ol id="rules" hidden>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff5d5d" d="M12 1l11 11-11 11L1 12z"/><circle cx="12" cy="12" r="3.7" fill="#18233a"/></svg>
-          <div><strong>1. Memorise</strong><span>You have 5 seconds to spot the red sentries.</span></div>
+          <div><strong>1. Memorise</strong><span>You have a few seconds to spot the red sentries.</span></div>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c9d6ea"/></svg>
@@ -118,7 +125,7 @@
         <legend>Your runner: <span id="chosen"></span></legend>
         <div id="choices"></div>
       </fieldset>
-      <button id="play" type="button">Play</button>
+      <div id="actions"><button id="play" type="button">Play</button><button id="extra" type="button" hidden>Daily</button></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

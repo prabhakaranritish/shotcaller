@@ -1,8 +1,8 @@
+import { MAP_H, MAP_W } from "./daily";
 import { SMOKE_RADIUS, type Level, type Point } from "./logic";
 import { Quality } from "./quality";
 import { savedRunner, type Runner } from "./runners";
 
-export const MAP_W = 960, MAP_H = 540;
 const RUNNER_SIZE = 40; // only how big it looks: sentries aim at its centre
 const MAX_PIXELS_WIDE = 1920; // sharper than this costs time nobody can see
 const COLOR = { floor: "#18233a", grid: "#1e2b46", wall: "#3d4d70", wallTop: "#52658f", sentry: "#ff5d5d", runner: "#4de3c1", hint: "#ffc857", barEdge: "#0e1420", barEmpty: "#46536f", text: "#f2f5fa" };
@@ -142,8 +142,9 @@ function drawMap() {
 
 export type Scene = {
   sentries: Point[]; // empty while they are hidden
+  running: boolean; // sentries close their eye while they cannot see the runner
   seenBy: Point[]; // sentries that can see the runner right now
-  smokes: { x: number; y: number; age: number }[];
+  smokes: { x: number; y: number; age: number; label: string }[];
   runner: Point;
   health: number | null; // 0 to 1, or null to hide the bar
   aim: Point | null;
@@ -177,7 +178,12 @@ export function drawScene(scene: Scene) {
     ctx.fill();
     ctx.fillStyle = COLOR.floor;
     ctx.beginPath();
-    for (const { x, y } of scene.sentries) { ctx.moveTo(x + 6, y); ctx.arc(x, y, 6, 0, Math.PI * 2); }
+    for (const s of scene.sentries) {
+      const open = !scene.running || scene.seenBy.includes(s);
+      if (open) { ctx.moveTo(s.x + 6, s.y); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); }
+      else if (portrait) ctx.rect(s.x - 1.5, s.y - 8, 3, 16);
+      else ctx.rect(s.x - 8, s.y - 1.5, 16, 3);
+    }
     ctx.fill();
   }
 
@@ -215,6 +221,23 @@ export function drawScene(scene: Scene) {
     for (const h of scene.hints) { ctx.moveTo(h.x + SMOKE_RADIUS, h.y); ctx.arc(h.x, h.y, SMOKE_RADIUS, 0, Math.PI * 2); }
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  ctx.font = "800 27px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 6;
+  ctx.lineJoin = "round";
+  for (const s of scene.smokes) {
+    if (!s.label) continue;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    if (portrait) ctx.rotate(-Math.PI / 2);
+    ctx.strokeStyle = COLOR.barEdge;
+    ctx.strokeText(s.label, 0, 0);
+    ctx.fillStyle = COLOR.text;
+    ctx.fillText(s.label, 0, 0);
+    ctx.restore();
   }
 
   if (scene.aim) {

@@ -18,6 +18,11 @@
 - Tested: Chromium and WebKit (Safari's engine), at five screen sizes, with processors slowed 6 and 20 times, offline, and with a sped-up soak test
 - Not tested yet: real phones, a real two-monitor setup, or a real two-hour run
 
+## 23 Dec
+- Built (Claude Code): mirrored maps, a gentler first round, a score for each smoke, sentries that close their eye when blocked, and a daily challenge with sharing
+- What went wrong, and how it was fixed: "Play again" wrapped onto two lines and was cut off on the smallest phone once a second button sat beside it. The buttons are now narrower there
+- Tested: 74 automated tests, and full games on desktop, phone and Safari-engine screens
+
 ## (date) - my WebStorm session
 - Built:
 - JetBrains tool used, and what for:

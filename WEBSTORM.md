@@ -28,7 +28,7 @@ The hackathon needs at least one JetBrains tool used in development. These are r
 
 ## Task 4: Tune the game after watching people play
 
-Change the phase times in `SECONDS` near the top of `src/main.ts`, or `SMOKE_RADIUS` in `src/logic.ts`. If you change the smoke size, run the tests again, because it affects every map.
+Change the phase times in `SECONDS` and `SCOUT_SECONDS` near the top of `src/main.ts`, or `SMOKE_RADIUS` in `src/logic.ts`. If you change the smoke size, run the tests again, because it affects every map.
 
 ## For the write-up
 
